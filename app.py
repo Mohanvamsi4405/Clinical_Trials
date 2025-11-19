@@ -7,6 +7,7 @@ from pydantic import BaseModel
 from contextlib import asynccontextmanager
 
 # --- IMPORTS ---
+# Ensure these modules exist in your 'retrieval' folder
 from retrieval.pinecone_search import HybridRetriever
 from retrieval.sum_key_generator import process_and_save_patient_data
 from retrieval.data_loader import batch_fetch_trial_details
@@ -21,6 +22,7 @@ MODELS = {}
 async def lifespan(app: FastAPI):
     print("🚀 Server Starting...")
     try:
+        # Initialize the expensive model only once on startup
         MODELS["retriever"] = HybridRetriever()
         print("✅ Retriever Ready")
     except Exception as e:
@@ -31,14 +33,26 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="TrialGPT Backend", lifespan=lifespan)
 
+# ============================================================
+# 🏠 HOME / HEALTH CHECK ROUTE (New)
+# ============================================================
+@app.get("/")
+async def root():
+    
+    return "Hello Doctor! TrialGPT Backend is running."
+    
+
 class RequestPayload(BaseModel):
     text: str
     top_k: int = 10
 
+# ============================================================
+# 🚀 MAIN PROCESS ENDPOINT
+# ============================================================
 @app.post("/api/process")
 async def process_pipeline(payload: RequestPayload):
     retriever = MODELS.get("retriever")
-    if not retriever: 
+    if not retriever:  
         raise HTTPException(status_code=500, detail="Retriever not ready")
 
     os.makedirs(OUTPUT_DIR, exist_ok=True)
@@ -158,4 +172,5 @@ async def process_pipeline(payload: RequestPayload):
     }
 
 if __name__ == "__main__":
+    # host="0.0.0.0" is required for deployment (Render/AWS/Docker)
     uvicorn.run("app:app", host="0.0.0.0", port=8000, reload=True)
