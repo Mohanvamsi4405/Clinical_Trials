@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+python-dotenv
+pinecone
+pinecone-text
+torch
+transformers
+openai
+pydantic
+numpy
